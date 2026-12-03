@@ -61,7 +61,10 @@ async function loadStaff(): Promise<StaffMember[]> {
 }
 
 export async function getStaffDirectory(): Promise<StaffMember[]> {
-	if (!(await getCurrentUser())) return [];
+	const user = await getCurrentUser();
+	const domains = serverEnv().CAP_ALLOWED_SIGNUP_DOMAINS?.trim();
+	if (!user || !domains || !isEmailAllowedByRestriction(user.email, domains))
+		return [];
 	if (cached && cached.expiresAt > Date.now()) return cached.staff;
 
 	try {

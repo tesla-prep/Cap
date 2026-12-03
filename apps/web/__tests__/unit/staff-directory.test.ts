@@ -33,7 +33,7 @@ describe("getStaffDirectory", () => {
 	const fetchMock = vi.fn();
 
 	beforeEach(() => {
-		fixtures.user.mockResolvedValue({ id: "user-1" });
+		fixtures.user.mockResolvedValue({ id: "user-1", email: "me@staff.test" });
 		fixtures.env = {
 			OIDC_ISSUER: issuer,
 			OIDC_CLIENT_ID: "cap",
@@ -83,6 +83,16 @@ describe("getStaffDirectory", () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 
 		expect(await loadDirectory()).toEqual([]);
+	});
+
+	it("returns nothing to callers outside the allowed domains", async () => {
+		fixtures.user.mockResolvedValue({
+			id: "user-2",
+			email: "someone@gmail.com",
+		});
+
+		expect(await loadDirectory()).toEqual([]);
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it("returns nothing to signed-out callers", async () => {
