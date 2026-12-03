@@ -649,7 +649,6 @@ export const notifications = mysqlTable(
 				};
 				anonName?: string;
 				location?: string | null;
-				guestName?: string;
 			}>()
 			.notNull(),
 		videoId: varchar("videoId", { length: 50 }),

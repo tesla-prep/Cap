@@ -2,9 +2,6 @@ name: "CIRQLE Web Image"
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - "cirqle/**"
 
 jobs:
   build:
@@ -45,5 +42,5 @@ jobs:
           name: cap-web-cirqle-${{ github.sha }}
           path: cap-web-cirqle.tar.gz
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
           compression-level: 0

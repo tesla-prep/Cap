@@ -22,9 +22,11 @@ function makeVideo(
 		public: boolean;
 		ownerId: string;
 		orgId: string;
+		settings: { openToAll?: boolean } | null;
 	}> = {},
 ) {
 	return Video.Video.make({
+		...("settings" in overrides && { settings: overrides.settings }),
 		id: TEST_VIDEO_ID,
 		ownerId: (overrides.ownerId ?? TEST_OWNER_ID) as User.UserId,
 		orgId: (overrides.orgId ?? TEST_ORG_ID) as Organisation.OrganisationId,
@@ -613,6 +615,69 @@ describe("VideosPolicy.canView", () => {
 			expect(await runCanView(publicDeps, makeUser("alice@other.com"))).toBe(
 				"denied",
 			);
+		});
+	});
+
+	describe("open to everyone (settings.openToAll)", () => {
+		const restricted = Option.some("company.com");
+
+		it("allows anonymous viewers of a public restricted video", async () => {
+			const deps = makeDeps({
+				video: makeVideo({ public: true, settings: { openToAll: true } }),
+				allowedEmailDomain: restricted,
+			});
+
+			expect(await runCanView(deps, noUser)).toBe("allowed");
+		});
+
+		it("allows signed-in viewers from another domain", async () => {
+			const deps = makeDeps({
+				video: makeVideo({ public: true, settings: { openToAll: true } }),
+				allowedEmailDomain: restricted,
+			});
+
+			expect(await runCanView(deps, makeUser("alice@other.com"))).toBe(
+				"allowed",
+			);
+		});
+
+		it("keeps private videos private", async () => {
+			const deps = makeDeps({
+				video: makeVideo({ public: false, settings: { openToAll: true } }),
+				allowedEmailDomain: restricted,
+			});
+
+			expect(await runCanView(deps, noUser)).toBe("denied");
+			expect(await runCanView(deps, makeUser("alice@other.com"))).toBe(
+				"denied",
+			);
+		});
+
+		it("still requires the video password", async () => {
+			const deps = makeDeps({
+				video: makeVideo({ public: true, settings: { openToAll: true } }),
+				password: Option.some("video-hash"),
+				allowedEmailDomain: restricted,
+			});
+
+			expect(await runCanView(deps, noUser)).toBe("password");
+			expect(await runCanView(deps, noUser, ["video-hash"])).toBe("allowed");
+		});
+
+		it("keeps the domain restriction without the flag", async () => {
+			for (const video of [
+				makeVideo({ public: true }),
+				makeVideo({ public: true, settings: null }),
+				makeVideo({ public: true, settings: {} }),
+				makeVideo({ public: true, settings: { openToAll: false } }),
+			]) {
+				const deps = makeDeps({ video, allowedEmailDomain: restricted });
+
+				expect(await runCanView(deps, noUser)).toBe("denied");
+				expect(await runCanView(deps, makeUser("alice@other.com"))).toBe(
+					"denied",
+				);
+			}
 		});
 	});
 });
