@@ -28,6 +28,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
+import { GUEST_HIDDEN_VIEWER_SETTINGS } from "@/lib/guest-access";
+import { isTranscriptHiddenFromGuest } from "@/lib/guest-transcript";
 import {
 	getPendingLoomProcessing,
 	startDeferredLoomProcessing,
@@ -309,6 +311,11 @@ async function EmbedContent({
 			summary: currentMetadata.summary || null,
 			chapters: currentMetadata.chapters || null,
 		};
+	}
+
+	if (await isTranscriptHiddenFromGuest(video.id)) {
+		initialAiData = null;
+		Object.assign(rules.settings, GUEST_HIDDEN_VIEWER_SETTINGS);
 	}
 
 	if (video.isScreenshot === true) {

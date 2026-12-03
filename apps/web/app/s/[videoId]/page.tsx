@@ -47,7 +47,11 @@ import { getUser } from "@/app/utils/auth";
 import { isAiConfigured } from "@/lib/ai/provider";
 import { completeDesktopSegmentsManifestAndQueue } from "@/lib/desktop-segments-recovery";
 import { isEarlyInstantPlaybackEnabled } from "@/lib/early-instant-playback";
-import { guestChoiceCookie, needsGuestChoice } from "@/lib/guest-access";
+import {
+	GUEST_HIDDEN_VIEWER_SETTINGS,
+	guestChoiceCookie,
+	needsGuestChoice,
+} from "@/lib/guest-access";
 import {
 	getPendingLoomProcessing,
 	startDeferredLoomProcessing,
@@ -519,15 +523,13 @@ async function AuthorizedContent({
 }) {
 	const user = await getUser();
 	const videoId = video.id;
-	if (
-		needsGuestChoice({
-			signedIn: Boolean(user),
-			allowedEmailDomain: video.allowedEmailDomain,
-			videoSettings: video.videoSettings,
-			orgSettings: video.orgSettings,
-		}) &&
-		!(await cookies()).has(guestChoiceCookie(videoId))
-	)
+	const isGuestView = needsGuestChoice({
+		signedIn: Boolean(user),
+		allowedEmailDomain: video.allowedEmailDomain,
+		videoSettings: video.videoSettings,
+		orgSettings: video.orgSettings,
+	});
+	if (isGuestView && !(await cookies()).has(guestChoiceCookie(videoId)))
 		return <GuestChoice videoId={videoId} />;
 	let recoveredDesktopSegmentsUpload = false;
 
@@ -995,8 +997,8 @@ async function AuthorizedContent({
 
 	const initialAiData = {
 		title: metadata.aiTitle || null,
-		summary: metadata.summary || null,
-		chapters: metadata.chapters || null,
+		summary: isGuestView ? null : metadata.summary || null,
+		chapters: isGuestView ? null : metadata.chapters || null,
 		aiGenerationStatus,
 	};
 
@@ -1105,7 +1107,14 @@ async function AuthorizedContent({
 					serverPlaybackSource?.defaultStorage ? serverPlaybackSource.url : null
 				}
 				screenshotImageUrl={screenshotImageUrl}
-				videoSettings={videoWithOrganizationInfo.settings}
+				videoSettings={
+					isGuestView
+						? {
+								...videoWithOrganizationInfo.settings,
+								...GUEST_HIDDEN_VIEWER_SETTINGS,
+							}
+						: videoWithOrganizationInfo.settings
+				}
 				comments={commentsPromise}
 				views={viewsPromise}
 				customDomain={customDomain}

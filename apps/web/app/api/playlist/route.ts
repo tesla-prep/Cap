@@ -17,6 +17,7 @@ import {
 } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
+import { isTranscriptHiddenFromGuest } from "@/lib/guest-transcript";
 import {
 	resolveMobileRequestOrigin,
 	resolveMobileWebResourceUrl,
@@ -529,6 +530,8 @@ const getPlaylistResponse = (
 			Option.isSome(urlParams.fileType) &&
 			urlParams.fileType.value === "transcription"
 		) {
+			if (yield* Effect.promise(() => isTranscriptHiddenFromGuest(video.id)))
+				return yield* Effect.fail(new HttpApiError.NotFound());
 			return yield* bucket
 				.getObject(`${video.ownerId}/${video.id}/transcription.vtt`)
 				.pipe(

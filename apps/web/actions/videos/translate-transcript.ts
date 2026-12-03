@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Exit, Option } from "effect";
 import { isAiConfigured } from "@/lib/ai/provider";
 import { runWithAiProviders } from "@/lib/ai/run";
+import { isTranscriptHiddenFromGuest } from "@/lib/guest-transcript";
 import { isRateLimited, RATE_LIMIT_IDS } from "@/lib/rate-limit";
 import * as EffectRuntime from "@/lib/server";
 import { runPromise } from "@/lib/server";
@@ -58,6 +59,9 @@ export async function translateTranscript(
 			message: "Translation service not configured",
 		};
 	}
+
+	if (await isTranscriptHiddenFromGuest(videoId))
+		return { success: false, message: "Transcript not available" };
 
 	if (await isRateLimited(RATE_LIMIT_IDS.TRANSLATE_TRANSCRIPT)) {
 		return { success: false, rateLimited: true, message: "Too many requests" };
