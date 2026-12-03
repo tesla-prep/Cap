@@ -1,13 +1,12 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { db } from "@cap/database";
 import { nanoId } from "@cap/database/helpers";
 import { notifications, videos } from "@cap/database/schema";
 import type { Video } from "@cap/web-domain";
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
-import { getSessionHash } from "@/lib/anonymous-names";
 import { GUEST_SESSION_COOKIE, guestChoiceCookie } from "@/lib/guest-access";
 
 const MAX_NAME_LENGTH = 100;
@@ -55,7 +54,8 @@ export async function recordGuestView(
 	const sessionId =
 		cookieStore.get(GUEST_SESSION_COOKIE)?.value ?? randomUUID();
 	const guestName = `${first} ${last}`;
-	const dedupKey = `guest:${videoId}:${getSessionHash(sessionId)}`;
+	const sessionHash = createHash("sha256").update(sessionId).digest("hex");
+	const dedupKey = `guest:${videoId}:${sessionHash}`;
 
 	await db()
 		.insert(notifications)

@@ -406,6 +406,7 @@ export default async function ShareVideoPage(props: PageProps<"/s/[videoId]">) {
 					transcriptionStatus: videos.transcriptionStatus,
 					source: videos.source,
 					videoSettings: videos.settings,
+					settings: videos.settings,
 					width: videos.width,
 					height: videos.height,
 					duration: videos.duration,
@@ -439,10 +440,7 @@ export default async function ShareVideoPage(props: PageProps<"/s/[videoId]">) {
 		const [row] = yield* Effect.promise(loadVideo);
 
 		if (row) {
-			yield* videosPolicy.canViewLoaded(
-				{ ...row, settings: row.videoSettings },
-				Option.fromNullable(row.password),
-			);
+			yield* videosPolicy.canViewLoaded(row, Option.fromNullable(row.password));
 		}
 
 		return Option.fromNullable(
