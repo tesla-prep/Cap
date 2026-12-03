@@ -21,6 +21,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { shareCap } from "@/actions/caps/share";
 import {
+	getVideoOpenToAll,
+	setVideoOpenToAll,
+} from "@/actions/videos/open-to-all";
+import {
 	removeVideoPassword,
 	setVideoPassword,
 } from "@/actions/videos/password";
@@ -36,6 +40,8 @@ import { SignedImageUrl } from "@/components/SignedImageUrl";
 import { Tooltip } from "@/components/Tooltip";
 import { buildEmbedCode } from "@/lib/embed-code";
 import { usePublicEnv } from "@/utils/public-env";
+import { OpenToAllToggle } from "./OpenToAllToggle";
+import { ViewerEmailInput } from "./ViewerEmailInput";
 
 interface SharingDialogProps {
 	isOpen: boolean;
@@ -101,6 +107,8 @@ export const SharingDialog: React.FC<SharingDialogProps> = ({
 	const [passwordValue, setPasswordValue] = useState("");
 	const [initialPasswordEnabled, setInitialPasswordEnabled] =
 		useState(hasPassword);
+	const [openToAll, setOpenToAll] = useState(false);
+	const [initialOpenToAll, setInitialOpenToAll] = useState(false);
 	const tabs = ["Share", "Embed"] as const;
 	const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>("Share");
 	const [viewerEmail, setViewerEmail] = useState("");
@@ -112,6 +120,16 @@ export const SharingDialog: React.FC<SharingDialogProps> = ({
 		queryFn: () => getVideoViewerGrants(capId),
 		enabled: isOpen,
 	});
+	const openToAllQuery = useQuery({
+		queryKey: ["video-open-to-all", capId],
+		queryFn: () => getVideoOpenToAll(capId),
+		enabled: isOpen,
+	});
+	useEffect(() => {
+		if (!isOpen) return;
+		setOpenToAll(openToAllQuery.data ?? false);
+		setInitialOpenToAll(openToAllQuery.data ?? false);
+	}, [isOpen, openToAllQuery.data]);
 	const inviteViewer = useMutation({
 		mutationFn: () => inviteVideoViewer(capId, viewerEmail),
 		onSuccess: async (result) => {
@@ -170,6 +188,11 @@ export const SharingDialog: React.FC<SharingDialogProps> = ({
 
 			if (!result.success) {
 				throw new Error(result.error || "Failed to update sharing settings");
+			}
+
+			if (openToAll !== initialOpenToAll) {
+				const openResult = await setVideoOpenToAll(capId, openToAll);
+				if (!openResult.success) throw new Error(openResult.error);
 			}
 
 			if (passwordEnabled && passwordValue.trim()) {
@@ -258,7 +281,8 @@ export const SharingDialog: React.FC<SharingDialogProps> = ({
 				addedSpaceIds.length > 0 ||
 				removedSpaceIds.length > 0 ||
 				publicChanged ||
-				passwordChanged
+				passwordChanged ||
+				openToAll !== initialOpenToAll
 			) {
 				toast.success("Sharing settings updated");
 			} else {
@@ -448,9 +472,21 @@ export const SharingDialog: React.FC<SharingDialogProps> = ({
 								</div>
 								<Switch
 									checked={publicToggle}
-									onCheckedChange={setPublicToggle}
+									onCheckedChange={(checked) => {
+										setPublicToggle(checked);
+										if (!checked) setOpenToAll(false);
+									}}
 								/>
 							</div>
+
+							<OpenToAllToggle
+								checked={openToAll}
+								disabled={!openToAllQuery.isSuccess}
+								onCheckedChange={(checked) => {
+									setOpenToAll(checked);
+									if (checked) setPublicToggle(true);
+								}}
+							/>
 
 							<div className="p-3 mb-4 rounded-lg border bg-gray-1 border-gray-4">
 								<div className="flex items-center justify-between gap-2">
@@ -472,13 +508,11 @@ export const SharingDialog: React.FC<SharingDialogProps> = ({
 									using that address.
 								</p>
 								<div className="flex gap-2">
-									<Input
-										className="min-w-0 flex-1"
-										type="email"
-										placeholder="viewer@example.com"
+									<ViewerEmailInput
 										value={viewerEmail}
+										onChange={setViewerEmail}
 										disabled={inviteViewer.isPending}
-										onChange={(event) => setViewerEmail(event.target.value)}
+										enabled={isOpen}
 									/>
 									<Button
 										size="sm"

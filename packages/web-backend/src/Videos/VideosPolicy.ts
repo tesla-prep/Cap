@@ -19,7 +19,7 @@ export type LoadedVideo = readonly [Video.Video, Option.Option<string>];
 
 export type ViewableVideo = Pick<
 	Video.Video,
-	"id" | "ownerId" | "orgId" | "public"
+	"id" | "ownerId" | "orgId" | "public" | "settings"
 >;
 
 export type VideosPolicyDeps = {
@@ -119,7 +119,7 @@ const decideCanView = (
 			? allowedEmails.value.trim()
 			: "";
 
-		if (restriction.length > 0) {
+		if (restriction.length > 0 && video.settings?.openToAll !== true) {
 			if (Option.isNone(user)) {
 				yield* Effect.log(
 					"Email access restriction active and user not logged in. Access denied.",

@@ -56,6 +56,11 @@ export class Video extends Schema.Class<Video>("Video")({
 	width: Schema.OptionFromNullOr(Schema.Number),
 	height: Schema.OptionFromNullOr(Schema.Number),
 	duration: Schema.OptionFromNullOr(Schema.Number),
+	settings: Schema.optional(
+		Schema.NullOr(
+			Schema.Struct({ openToAll: Schema.optional(Schema.Boolean) }),
+		),
+	),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {

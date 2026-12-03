@@ -34,7 +34,7 @@ import {
 import { and, eq, type InferSelectModel, isNull, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { cache, type JSX } from "react";
@@ -47,6 +47,7 @@ import { getUser } from "@/app/utils/auth";
 import { isAiConfigured } from "@/lib/ai/provider";
 import { completeDesktopSegmentsManifestAndQueue } from "@/lib/desktop-segments-recovery";
 import { isEarlyInstantPlaybackEnabled } from "@/lib/early-instant-playback";
+import { guestChoiceCookie } from "@/lib/guest-access";
 import {
 	getPendingLoomProcessing,
 	startDeferredLoomProcessing,
@@ -94,6 +95,7 @@ import {
 	PrivateVideoState,
 	SignInRequiredState,
 } from "./_components/AccessStates";
+import { GuestChoice } from "./_components/GuestChoice";
 import { PasswordGate } from "./_components/PasswordGate";
 import { PendingRecordingShare } from "./_components/PendingRecordingShare";
 import { ShareHeader } from "./_components/ShareHeader";
@@ -437,7 +439,10 @@ export default async function ShareVideoPage(props: PageProps<"/s/[videoId]">) {
 		const [row] = yield* Effect.promise(loadVideo);
 
 		if (row) {
-			yield* videosPolicy.canViewLoaded(row, Option.fromNullable(row.password));
+			yield* videosPolicy.canViewLoaded(
+				{ ...row, settings: row.videoSettings },
+				Option.fromNullable(row.password),
+			);
 		}
 
 		return Option.fromNullable(
@@ -464,7 +469,13 @@ export default async function ShareVideoPage(props: PageProps<"/s/[videoId]">) {
 					key={videoId}
 					className="flex overflow-x-clip flex-col min-h-screen bg-gray-2 lg:h-screen lg:min-h-0 lg:overflow-hidden"
 				>
-					<AuthorizedContent video={data.video} searchParams={searchParams} />
+					<AuthorizedContent
+						video={data.video}
+						searchParams={searchParams}
+						openToAll={
+							data.video.public && data.video.videoSettings?.openToAll === true
+						}
+					/>
 				</div>
 			),
 		),
@@ -482,6 +493,7 @@ export default async function ShareVideoPage(props: PageProps<"/s/[videoId]">) {
 async function AuthorizedContent({
 	video,
 	searchParams,
+	openToAll,
 }: {
 	video: Omit<
 		InferSelectModel<typeof videos>,
@@ -500,9 +512,12 @@ async function AuthorizedContent({
 		shareableLinkIconUrl?: ImageUpload.ImageUrlOrKey | null;
 	};
 	searchParams: ShareVideoSearchParams;
+	openToAll: boolean;
 }) {
 	const user = await getUser();
 	const videoId = video.id;
+	if (openToAll && !user && !(await cookies()).has(guestChoiceCookie(videoId)))
+		return <GuestChoice videoId={videoId} />;
 	let recoveredDesktopSegmentsUpload = false;
 
 	if (

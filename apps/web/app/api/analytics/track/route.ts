@@ -111,6 +111,7 @@ export async function POST(request: NextRequest) {
 						orgId: videos.orgId,
 						ownerId: videos.ownerId,
 						public: videos.public,
+						settings: videos.settings,
 						password: videos.password,
 						firstViewEmailSentAt: videos.firstViewEmailSentAt,
 						videoName: videos.name,

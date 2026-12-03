@@ -447,6 +447,7 @@ export const videos = mysqlTable(
 			disableComments?: boolean;
 			defaultPlaybackSpeed?: number;
 			callToAction?: VideoCallToAction;
+			openToAll?: boolean;
 		}>(),
 		transcriptionStatus: varchar("transcriptionStatus", { length: 255 }).$type<
 			"PROCESSING" | "COMPLETE" | "ERROR" | "SKIPPED" | "NO_AUDIO"
@@ -648,6 +649,7 @@ export const notifications = mysqlTable(
 				};
 				anonName?: string;
 				location?: string | null;
+				guestName?: string;
 			}>()
 			.notNull(),
 		videoId: varchar("videoId", { length: 50 }),
