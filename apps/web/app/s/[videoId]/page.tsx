@@ -29,12 +29,12 @@ import {
 	type ImageUpload,
 	type Organisation,
 	type Policy,
-	type Video,
+	Video,
 } from "@cap/web-domain";
 import { and, eq, type InferSelectModel, isNull, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { cache, type JSX } from "react";
@@ -47,6 +47,7 @@ import { getUser } from "@/app/utils/auth";
 import { isAiConfigured } from "@/lib/ai/provider";
 import { completeDesktopSegmentsManifestAndQueue } from "@/lib/desktop-segments-recovery";
 import { isEarlyInstantPlaybackEnabled } from "@/lib/early-instant-playback";
+import { guestChoiceCookie } from "@/lib/guest-access";
 import {
 	getPendingLoomProcessing,
 	startDeferredLoomProcessing,
@@ -97,6 +98,7 @@ import {
 	PrivateVideoState,
 	SignInRequiredState,
 } from "./_components/AccessStates";
+import { GuestChoice } from "./_components/GuestChoice";
 import { PasswordGate } from "./_components/PasswordGate";
 import { PendingRecordingShare } from "./_components/PendingRecordingShare";
 import { ShareHeader } from "./_components/ShareHeader";
@@ -517,6 +519,13 @@ async function AuthorizedContent({
 }) {
 	const user = await getUser();
 	const videoId = video.id;
+	if (
+		!user &&
+		video.allowedEmailDomain?.trim() &&
+		Video.isLinkOpenToAnyone(video.videoSettings, video.orgSettings) &&
+		!(await cookies()).has(guestChoiceCookie(videoId))
+	)
+		return <GuestChoice videoId={videoId} />;
 	let recoveredDesktopSegmentsUpload = false;
 
 	if (

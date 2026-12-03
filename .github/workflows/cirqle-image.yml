@@ -1,0 +1,46 @@
+name: "CIRQLE Web Image"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build cap-web image (amd64)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Create .env file
+        run: |
+          echo "WEB_URL=http://localhost:3000" > .env
+          echo "NEXT_PUBLIC_DOCKER_BUILD=true" >> .env
+
+      - name: Build Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: cap-web-cirqle:${{ github.sha }}
+          cache-from: type=gha,scope=cirqle-amd64
+          cache-to: type=gha,mode=max,scope=cirqle-amd64
+
+      - name: Save Image
+        run: docker save cap-web-cirqle:${{ github.sha }} | gzip > cap-web-cirqle.tar.gz
+
+      - name: Upload Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: cap-web-cirqle-${{ github.sha }}
+          path: cap-web-cirqle.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

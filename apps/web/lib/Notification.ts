@@ -354,14 +354,16 @@ export async function createAnonymousViewNotification({
 	sessionId,
 	anonName,
 	location,
+	kind = "anon",
 }: {
 	videoId: string;
 	sessionId: string;
 	anonName: string;
 	location: string | null;
+	kind?: "anon" | "guest";
 }) {
 	const sessionHash = getSessionHash(sessionId);
-	const dedupKey = `anon_view:${videoId}:${sessionHash}`;
+	const dedupKey = `${kind === "guest" ? "guest" : "anon_view"}:${videoId}:${sessionHash}`;
 	const rateWindowStart = new Date(Date.now() - ANON_NOTIF_WINDOW_MS);
 
 	try {
@@ -390,7 +392,7 @@ export async function createAnonymousViewNotification({
 		if (!videoWithOwner?.activeOrganizationId) return;
 
 		const preferences = videoWithOwner.preferences as UserPreferences;
-		if (preferences?.notifications?.pauseAnonViews) return;
+		if (kind === "anon" && preferences?.notifications?.pauseAnonViews) return;
 
 		const [recentNotificationCount] = await database
 			.select({ count: sql<number>`COUNT(*)` })
