@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsGuestChoice } from "@/lib/guest-access";
+import { needsGuestChoice, withoutGuestHiddenText } from "@/lib/guest-access";
 
 const shown = {
 	signedIn: false,
@@ -34,5 +34,23 @@ describe("needsGuestChoice", () => {
 				orgSettings: { allowPublicLinkOverride: false },
 			}),
 		).toBe(false);
+	});
+});
+
+describe("withoutGuestHiddenText", () => {
+	it("drops the summary and chapters and keeps the rest of the video", () => {
+		const video = {
+			id: "video-1",
+			metadata: {
+				summary: "text",
+				chapters: [{ title: "a", start: 0 }],
+				duration: 12,
+			},
+		};
+
+		expect(JSON.parse(JSON.stringify(withoutGuestHiddenText(video)))).toEqual({
+			id: "video-1",
+			metadata: { duration: 12 },
+		});
 	});
 });

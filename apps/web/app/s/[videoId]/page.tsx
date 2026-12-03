@@ -51,6 +51,7 @@ import {
 	GUEST_HIDDEN_VIEWER_SETTINGS,
 	guestChoiceCookie,
 	needsGuestChoice,
+	withoutGuestHiddenText,
 } from "@/lib/guest-access";
 import {
 	getPendingLoomProcessing,
@@ -1003,7 +1004,7 @@ async function AuthorizedContent({
 	};
 
 	const videoWithOrganizationInfo = {
-		...video,
+		...(isGuestView ? withoutGuestHiddenText(video) : video),
 		hasActiveUpload,
 		ownerIsOverShareLimit,
 		owner: {

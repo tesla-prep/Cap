@@ -11,6 +11,17 @@ export const GUEST_HIDDEN_VIEWER_SETTINGS = {
 	disableChapters: true,
 } as const;
 
+export const withoutGuestHiddenText = <T extends { metadata?: unknown }>(
+	video: T,
+): T => ({
+	...video,
+	metadata: {
+		...(video.metadata as object | null),
+		summary: undefined,
+		chapters: undefined,
+	},
+});
+
 type LinkSettings = Parameters<typeof Video.isLinkOpenToAnyone>;
 
 export const needsGuestChoice = ({

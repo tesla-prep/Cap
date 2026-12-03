@@ -28,7 +28,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
-import { GUEST_HIDDEN_VIEWER_SETTINGS } from "@/lib/guest-access";
+import {
+	GUEST_HIDDEN_VIEWER_SETTINGS,
+	withoutGuestHiddenText,
+} from "@/lib/guest-access";
 import { isTranscriptHiddenFromGuest } from "@/lib/guest-transcript";
 import {
 	getPendingLoomProcessing,
@@ -313,7 +316,8 @@ async function EmbedContent({
 		};
 	}
 
-	if (await isTranscriptHiddenFromGuest(video.id)) {
+	const isGuestView = await isTranscriptHiddenFromGuest(video.id);
+	if (isGuestView) {
 		initialAiData = null;
 		Object.assign(rules.settings, GUEST_HIDDEN_VIEWER_SETTINGS);
 	}
@@ -420,7 +424,7 @@ async function EmbedContent({
 
 	return (
 		<EmbedVideo
-			data={video}
+			data={isGuestView ? withoutGuestHiddenText(video) : video}
 			branding={branding}
 			user={user}
 			comments={commentsQuery}
