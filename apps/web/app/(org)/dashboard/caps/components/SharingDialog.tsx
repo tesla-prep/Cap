@@ -40,6 +40,7 @@ import { SignedImageUrl } from "@/components/SignedImageUrl";
 import { buildEmbedCode } from "@/lib/embed-code";
 import { videoShareUrl } from "@/lib/video-share-url";
 import { usePublicEnv } from "@/utils/public-env";
+import { ViewerEmailInput } from "./ViewerEmailInput";
 
 interface SharingDialogProps {
 	isOpen: boolean;
@@ -532,13 +533,11 @@ export const SharingDialog: React.FC<SharingDialogProps> = ({
 									using that address.
 								</p>
 								<div className="flex gap-2">
-									<Input
-										className="min-w-0 flex-1"
-										type="email"
-										placeholder="viewer@example.com"
+									<ViewerEmailInput
 										value={viewerEmail}
+										onChange={setViewerEmail}
 										disabled={inviteViewer.isPending}
-										onChange={(event) => setViewerEmail(event.target.value)}
+										enabled={isOpen}
 									/>
 									<Button
 										size="sm"
