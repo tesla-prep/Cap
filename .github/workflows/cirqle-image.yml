@@ -2,6 +2,9 @@ name: "CIRQLE Web Image"
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - "cirqle/**"
 
 jobs:
   build:
