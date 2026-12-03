@@ -7,7 +7,6 @@ import { provideOptionalAuth, Storage, VideosPolicy } from "@cap/web-backend";
 import { Policy, type Video } from "@cap/web-domain";
 import { eq } from "drizzle-orm";
 import { Effect, Exit, Option } from "effect";
-import { isTranscriptHiddenFromGuest } from "@/lib/guest-transcript";
 import * as EffectRuntime from "@/lib/server";
 import { runPromise } from "@/lib/server";
 import { decodeStorageVideo } from "@/lib/video-storage";
@@ -23,9 +22,6 @@ export async function getTranscript(
 			message: "Missing required data for fetching transcript",
 		};
 	}
-
-	if (await isTranscriptHiddenFromGuest(videoId))
-		return { success: false, message: "Transcript not available" };
 
 	const exit = await Effect.gen(function* () {
 		const videosPolicy = yield* VideosPolicy;

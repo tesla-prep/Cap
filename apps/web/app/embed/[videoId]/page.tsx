@@ -29,11 +29,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import {
-	GUEST_HIDDEN_VIEWER_SETTINGS,
-	withoutGuestHiddenText,
-} from "@/lib/guest-access";
-import { isTranscriptHiddenFromGuest } from "@/lib/guest-transcript";
-import {
 	getPendingLoomProcessing,
 	startDeferredLoomProcessing,
 } from "@/lib/loom-deferred-processing";
@@ -316,12 +311,6 @@ async function EmbedContent({
 		};
 	}
 
-	const isGuestView = await isTranscriptHiddenFromGuest(video.id);
-	if (isGuestView) {
-		initialAiData = null;
-		Object.assign(rules.settings, GUEST_HIDDEN_VIEWER_SETTINGS);
-	}
-
 	if (video.isScreenshot === true) {
 		return (
 			<div className="flex justify-center items-center min-h-screen text-white bg-black">
@@ -424,7 +413,7 @@ async function EmbedContent({
 
 	return (
 		<EmbedVideo
-			data={isGuestView ? withoutGuestHiddenText(video) : video}
+			data={video}
 			branding={branding}
 			user={user}
 			comments={commentsQuery}

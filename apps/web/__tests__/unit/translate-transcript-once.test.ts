@@ -140,9 +140,6 @@ vi.mock("@/lib/video-storage", () => ({
 	decodeStorageVideo: (video: unknown) => video,
 }));
 vi.mock("@/lib/ai/provider", () => ({ isAiConfigured: () => true }));
-vi.mock("@/lib/guest-transcript", () => ({
-	isTranscriptHiddenFromGuest: async () => false,
-}));
 vi.mock("@/lib/ai/run", () => ({
 	runWithAiProviders: (
 		_role: string,

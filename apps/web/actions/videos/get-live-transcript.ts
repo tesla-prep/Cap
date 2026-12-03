@@ -6,7 +6,6 @@ import { provideOptionalAuth, Storage, VideosPolicy } from "@cap/web-backend";
 import { Policy, type Video } from "@cap/web-domain";
 import { eq } from "drizzle-orm";
 import { Effect, Exit, Option } from "effect";
-import { isTranscriptHiddenFromGuest } from "@/lib/guest-transcript";
 import {
 	getLiveTranscriptObjectKey,
 	type LiveTranscriptState,
@@ -37,9 +36,6 @@ export async function getLiveTranscript(
 	if (!videoId) {
 		return { success: false, message: "Missing video id" };
 	}
-
-	if (await isTranscriptHiddenFromGuest(videoId))
-		return { success: false, message: "Transcript not available" };
 
 	const exit = await Effect.gen(function* () {
 		const videosPolicy = yield* VideosPolicy;
